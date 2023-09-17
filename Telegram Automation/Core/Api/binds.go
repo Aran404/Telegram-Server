@@ -1,0 +1,348 @@
+package api
+
+import (
+	database "Telegram/Core/Database"
+	types "Telegram/Core/Types"
+	utils "Telegram/Core/Utils"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"time"
+)
+
+var (
+	H = &Handler{}
+)
+
+/* All following functions wrap the *Handler methods all functions */
+
+func CheckSlotWrap(w http.ResponseWriter, r *http.Request) {
+	var (
+		Payload  *types.CheckSlotPayload
+		Response []byte
+	)
+
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&Payload); err != nil {
+		LogMessages[int, string](types.Error, err.Error())
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	if Payload.PID == "" {
+		http.Error(w, "No PID Provided.", http.StatusBadRequest)
+		return
+	}
+
+	slot, err := H.CheckSlot(Payload.PID)
+
+	if err != nil {
+		if errors.Is(err, types.NoUser) || errors.Is(err, types.Unauthorized) {
+			http.Error(w, err.Error(), http.StatusUnauthorized)
+			return
+		}
+
+		LogMessages[int, string](types.Error, err.Error())
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	Response, err = json.Marshal(slot)
+
+	if err != nil {
+		LogMessages[int, string](types.Error, err.Error())
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_, err = w.Write(Response)
+
+	if err != nil {
+		LogMessages[int, string](types.Error, err.Error())
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+}
+
+func CheckSlotsWrap(w http.ResponseWriter, r *http.Request) {
+	var (
+		Response []byte
+	)
+
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	slot, err := H.CheckSlots()
+
+	if err != nil {
+		if errors.Is(err, types.NoUser) || errors.Is(err, types.Unauthorized) {
+			http.Error(w, err.Error(), http.StatusUnauthorized)
+			return
+		}
+
+		LogMessages[int, string](types.Error, err.Error())
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	Response, err = json.Marshal(slot)
+
+	if err != nil {
+		LogMessages[int, string](types.Error, err.Error())
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_, err = w.Write(Response)
+
+	if err != nil {
+		LogMessages[int, string](types.Error, err.Error())
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+}
+
+func UpdateSlotWrap(w http.ResponseWriter, r *http.Request) {
+	var (
+		Payload *types.UpdateSlotPayload
+	)
+
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&Payload); err != nil {
+		LogMessages[int, string](types.Error, err.Error())
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	if Payload.PID == "" {
+		http.Error(w, "No PID Provided.", http.StatusBadRequest)
+		return
+	}
+
+	err := H.UpdateSlot(Payload.PID, Payload.ChannelLink)
+
+	if err != nil {
+		if errors.Is(err, types.NoUser) || errors.Is(err, types.Unauthorized) {
+			http.Error(w, err.Error(), http.StatusUnauthorized)
+			return
+		}
+
+		LogMessages[int, string](types.Error, err.Error())
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// CreateNewUserWrap Adds PID to database. Does not create a valid instance.
+func CreateNewUserWrap(w http.ResponseWriter, r *http.Request) {
+	var (
+		Payload *types.CreateUserPayload
+	)
+
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&Payload); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	if r.Header.Get("authorization") != AdministratorApiKey {
+		http.Error(w, "401 Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	if Payload.PID == "" {
+		http.Error(w, "No PID Provided.", http.StatusBadRequest)
+		return
+	}
+
+	err := H.DumpStruct(&types.CreateSlotPayload{PID: Payload.PID})
+
+	if err != nil {
+		if errors.Is(err, types.NoUser) || errors.Is(err, types.Unauthorized) {
+			http.Error(w, err.Error(), http.StatusUnauthorized)
+			return
+		}
+
+		LogMessages[int, string](types.Error, err.Error())
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func CreateNewSlotWrap(w http.ResponseWriter, r *http.Request) {
+	var (
+		Payload *types.CreateSlotPayload
+	)
+
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&Payload); err != nil {
+		LogMessages[int, string](types.Error, err.Error())
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	if r.Header.Get("authorization") != AdministratorApiKey {
+		http.Error(w, "401 Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	if Payload.PID == "" {
+		http.Error(w, "No PID Provided.", http.StatusBadRequest)
+		return
+	}
+
+	err := H.EditSlot(&types.CreateSlotPayload{
+		PID:              Payload.PID,
+		ChannelLink:      Payload.ChannelLink,
+		SubscriptionType: Payload.SubscriptionType,
+		Delay:            Payload.Delay,
+		Duration:         Payload.Duration,
+	})
+
+	if err != nil {
+		if errors.Is(err, types.NoUser) || errors.Is(err, types.Unauthorized) {
+			http.Error(w, err.Error(), http.StatusUnauthorized)
+			return
+		}
+
+		LogMessages[int, string](types.Error, err.Error())
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func DeleteSlotWrap(w http.ResponseWriter, r *http.Request) {
+	var (
+		Payload *types.DeleteSlotPayload
+	)
+
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&Payload); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		LogMessages[int, string](types.Error, err.Error())
+		return
+	}
+
+	if r.Header.Get("authorization") != AdministratorApiKey {
+		http.Error(w, "401 Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	if Payload.PID == "" {
+		http.Error(w, "No PID Provided.", http.StatusBadRequest)
+		return
+	}
+
+	err := H.DeleteSlot(Payload.PID)
+
+	if err != nil {
+		if errors.Is(err, types.NoUser) || errors.Is(err, types.Unauthorized) {
+			http.Error(w, err.Error(), http.StatusUnauthorized)
+			return
+		}
+
+		LogMessages[int, string](types.Error, err.Error())
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func ExtendSlotWrap(w http.ResponseWriter, r *http.Request) {
+	var (
+		Payload *types.ExtendSlotPayload
+	)
+
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&Payload); err != nil {
+		LogMessages[int, string](types.Error, err.Error())
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	if r.Header.Get("authorization") != AdministratorApiKey {
+		http.Error(w, "401 Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	if Payload.PID == "" {
+		http.Error(w, "No PID Provided.", http.StatusBadRequest)
+		return
+	}
+
+	err := H.ExtendSlot(Payload.PID, time.Duration(Payload.Duration*uint64(time.Second)))
+
+	if err != nil {
+		if errors.Is(err, types.NoUser) || errors.Is(err, types.Unauthorized) {
+			http.Error(w, err.Error(), http.StatusUnauthorized)
+			return
+		}
+
+		LogMessages[int, string](types.Error, err.Error())
+
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func GatherAllEndpoints() {
+	Database := database.NewDatabase(database.DatabaseName)
+
+	H.Database = Database
+
+	http.HandleFunc("/api/check-slot", CheckSlotWrap)
+	http.HandleFunc("/api/check-slots", CheckSlotsWrap)
+	http.HandleFunc("/api/update-slot", UpdateSlotWrap)
+	http.HandleFunc("/api/create-user", CreateNewUserWrap)
+	http.HandleFunc("/api/create-slot", CreateNewSlotWrap)
+	http.HandleFunc("/api/delete-slot", DeleteSlotWrap)
+	http.HandleFunc("/api/extend-slot", ExtendSlotWrap)
+}
+
+func Serve(port int) {
+	err := http.ListenAndServe(fmt.Sprintf(":%d", port), nil)
+
+	if err != nil {
+		LogMessages[int, string](types.Fatal, fmt.Sprintf("Could not Serve port, Error: %s", err.Error()))
+		utils.LogPanic(err.Error())
+	}
+}
