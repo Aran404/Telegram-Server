@@ -32,6 +32,8 @@ func AppendLine(filepath string, s string, m *sync.Mutex) error {
 	if _, err = file.WriteString(s + "\n"); err != nil {
 		return err
 	}
+
+	return nil
 }
 
 // Read lines of file

@@ -216,12 +216,21 @@ func CreateNewSlotWrap(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	inStock, path := CheckInStock(int(Payload.SubscriptionType))
+
+	if !inStock {
+		LogMessages[int, string](types.Error, "No Stock. PID: %v", Payload.PID)
+		http.Error(w, "No Slots in stock.", http.StatusBadRequest)
+		return
+	}
+
 	err := H.EditSlot(&types.CreateSlotPayload{
 		PID:              Payload.PID,
 		ChannelLink:      Payload.ChannelLink,
 		SubscriptionType: Payload.SubscriptionType,
 		Delay:            Payload.Delay,
 		Duration:         Payload.Duration,
+		PathToBatch:      path,
 	})
 
 	if err != nil {

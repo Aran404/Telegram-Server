@@ -110,7 +110,7 @@ func (c *Database) EditSlotBson(slot *types.CreateSlotBson) error {
 			"Iterations":       slot.Iterations,
 			"MessageFails":     slot.MessageFails,
 			"TimeLeft":         int64(slot.Duration) - time.Now().Unix(),
-			"Subscription":     slot.Subscription,
+			"PathToBatch":      slot.PathToBatch,
 		},
 	}
 

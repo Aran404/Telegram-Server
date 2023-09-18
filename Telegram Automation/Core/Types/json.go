@@ -20,6 +20,7 @@ type CreateSlotPayload struct {
 	SubscriptionType float64 `json:"SubscriptionType"`
 	Delay            uint64  `json:"Delay"`
 	Duration         uint64  `json:"Duration"`
+	PathToBatch      string  `json:"PathToBatch"`
 }
 
 type CreateSlotBson struct {
@@ -33,7 +34,7 @@ type CreateSlotBson struct {
 	Iterations       int     `bson:"Iterations"`
 	MessageFails     int     `bson:"MessageFails"`
 	Duration         int     `bson:"Duration"`
-	Subscription     int     `bson:"Subscription"`
+	PathToBatch      string  `bson:"PathToBatch"`
 }
 
 type DeleteSlotPayload struct {
@@ -61,6 +62,18 @@ type CheckSlotsPayload struct {
 type UpdateSlotPayload struct {
 	PID         string `json:"PID"`
 	ChannelLink string `json:"ChannelLink"`
+}
+
+type SlotJson struct {
+	PID              string `json:"PID"`
+	SubscriptionType int    `json:"SubscriptionType"`
+	Path             string `json:"path"`
+}
+
+type GetBatchesPayload struct {
+	Available   int        `json:"Available"`
+	Unavailable int        `json:"Unavailable"`
+	Slots       []SlotJson `json:"Slots"`
 }
 
 func UintToTime(t uint64) time.Duration {

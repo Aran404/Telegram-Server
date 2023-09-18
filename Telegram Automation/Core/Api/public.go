@@ -20,8 +20,6 @@ func (h *Handler) CheckSlot(pid string) (*types.SlotInformation, error) {
 		MessageFails: slot.MessageFails,
 		Duration:     slot.Duration,
 		TimeLeft:     int(int64(slot.Duration) - time.Now().Unix()),
-		Subscription: slot.Subscription,
-		ChannelLink:  slot.ChannelLink,
 	}
 
 	return slotInfo, err
@@ -45,8 +43,6 @@ func (h *Handler) CheckSlots() ([]*types.SlotInformation, error) {
 			MessageFails: slot.MessageFails,
 			Duration:     slot.Duration,
 			TimeLeft:     int(int64(slot.Duration) - time.Now().Unix()),
-			Subscription: slot.Subscription,
-			ChannelLink:  slot.ChannelLink,
 		}
 
 		AllSlots = append(AllSlots, slotInfo)
