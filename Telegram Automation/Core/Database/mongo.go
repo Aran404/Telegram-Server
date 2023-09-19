@@ -76,7 +76,6 @@ func (c *Database) EditSlot(slot *types.CreateSlotPayload) error {
 			"ChannelLink":      slot.ChannelLink,
 			"Duration":         int(slot.Duration),
 			"SubscriptionType": slot.SubscriptionType,
-			"Delay":            slot.Delay,
 		},
 	}
 
@@ -103,7 +102,6 @@ func (c *Database) EditSlotBson(slot *types.CreateSlotBson) error {
 			"ChannelLink":      slot.ChannelLink,
 			"Duration":         slot.Duration,
 			"SubscriptionType": slot.SubscriptionType,
-			"Delay":            slot.Delay,
 			"Groups":           slot.Groups,
 			"Accounts":         slot.Accounts,
 			"MessagesSent":     slot.MessagesSent,

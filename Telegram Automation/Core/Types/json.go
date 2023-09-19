@@ -1,6 +1,11 @@
 package types
 
-import "time"
+import (
+	utils "Telegram/Core/Utils"
+	"encoding/json"
+	"os"
+	"time"
+)
 
 type SlotInformation struct {
 	Groups       int
@@ -14,11 +19,16 @@ type SlotInformation struct {
 	ChannelLink  string
 }
 
+type SlotLogistics struct {
+	MessagesSent int
+	Iterations   int
+	MessageFails int
+}
+
 type CreateSlotPayload struct {
 	PID              string  `json:"PID"`
 	ChannelLink      string  `json:"ChannelLink"`
 	SubscriptionType float64 `json:"SubscriptionType"`
-	Delay            uint64  `json:"Delay"`
 	Duration         uint64  `json:"Duration"`
 	PathToBatch      string  `json:"PathToBatch"`
 }
@@ -27,7 +37,6 @@ type CreateSlotBson struct {
 	PID              string  `bson:"PID"`
 	ChannelLink      string  `bson:"ChannelLink"`
 	SubscriptionType float64 `bson:"SubscriptionType"`
-	Delay            int     `bson:"Delay"`
 	Groups           int     `bson:"Groups"`
 	Accounts         int     `bson:"Accounts"`
 	MessagesSent     int     `bson:"MessagesSent"`
@@ -87,5 +96,30 @@ func NewSlotInstance(p *CreateSlotPayload) *CreateSlotBson {
 		SubscriptionType: p.SubscriptionType,
 		Delay:            int(p.Delay),
 		Duration:         int(p.Duration),
+	}
+}
+
+func DumpNewSlotInstance(s *CreateSlotBson) {
+	file, err := os.Create(s.PathToBatch)
+
+	if err != nil {
+		utils.LogError("Could not dump new slot instance. Path: %v, PID: %v, Error: %v", s.PathToBatch, s.PID, err.Error())
+		return
+	}
+
+	defer file.Close()
+
+	jsonData, err := json.MarshalIndent(s, "", "  ")
+
+	if err != nil {
+		utils.LogError("Could not dump new slot instance. Path: %v, PID: %v, Error: %v", s.PathToBatch, s.PID, err.Error())
+		return
+	}
+
+	_, err = file.Write(jsonData)
+
+	if err != nil {
+		utils.LogError("Could not dump new slot instance. Path: %v, PID: %v, Error: %v", s.PathToBatch, s.PID, err.Error())
+		return
 	}
 }

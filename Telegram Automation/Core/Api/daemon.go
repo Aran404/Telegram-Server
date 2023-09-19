@@ -5,6 +5,7 @@ import (
 	utils "Telegram/Core/Utils"
 	"fmt"
 	"github.com/charmbracelet/log"
+	"github.com/google/go-cmp/cmp"
 	"time"
 )
 
@@ -47,20 +48,27 @@ func (h *Handler) HandleAllValidInstances() {
 		utils.LogPanic(err.Error())
 	}
 
-	for _, i := range instances {
-		if !validInstance(int64(i.Duration)) {
-			err := h.DeleteSlot(i.PID)
+	for _, in := range instances {
+		if !utils.ArrayContains(Processing, in.PID) {
+			go ForwardMessagesTask(in)
+		}
+	}
 
-			if err != nil {
-				LogMessages[int, string](types.Fatal, fmt.Sprintf("Could not delete slot. Error: %v", err.Error()))
-				log.Error("Could not delete slot.", "Error", err.Error())
-				continue
-			}
+	for {
+		check, err := h.GetAllSlots()
+
+		if err != nil {
+			LogMessages[int, string](types.Fatal, err.Error())
+			utils.LogPanic(err.Error())
 		}
 
+		if !cmp.Equal(check, instances) {
+			h.HandleAllValidInstances()
+		}
 	}
 }
 
 func StartThreads() {
 	go H.DeleteInvalidInstances()
+	go H.HandleAllValidInstances()
 }

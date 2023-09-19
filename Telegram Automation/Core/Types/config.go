@@ -11,6 +11,13 @@ import (
 type Config struct {
 }
 
+type Subscriptions struct {
+	Subs []struct {
+		SubscriptionType int `json:"subscription_type"`
+		Delay            int `json:"delay"`
+	}
+}
+
 func WaitForChanges(c *Config, path string) {
 	for {
 		config := LoadConfig(path)
@@ -23,22 +30,18 @@ func WaitForChanges(c *Config, path string) {
 	}
 }
 
-func LoadConfig(file string) Config {
-	var config Config
-
-	configFile, err := os.Open(file)
+func LoadJson(file string, c any) {
+	jsonFile, err := os.Open(file)
 
 	if err != nil {
 		utils.LogPanic("%v", err)
 	}
 
-	defer configFile.Close()
+	defer jsonFile.Close()
 
-	err = json.NewDecoder(configFile).Decode(&config)
+	err = json.NewDecoder(jsonFile).Decode(&c)
 
 	if err != nil {
 		utils.LogPanic("%v", err)
 	}
-
-	return config
 }

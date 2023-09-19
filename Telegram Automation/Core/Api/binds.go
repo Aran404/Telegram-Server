@@ -228,7 +228,6 @@ func CreateNewSlotWrap(w http.ResponseWriter, r *http.Request) {
 		PID:              Payload.PID,
 		ChannelLink:      Payload.ChannelLink,
 		SubscriptionType: Payload.SubscriptionType,
-		Delay:            Payload.Delay,
 		Duration:         Payload.Duration,
 		PathToBatch:      path,
 	})
@@ -243,6 +242,22 @@ func CreateNewSlotWrap(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	slot, err := H.GetSlotByPID(Payload.PID)
+
+	if err != nil {
+		utils.LogError(fmt.Sprintf("Could not setup slot.json, PID: %v. Error: %v", slot.PID, err.Error()))
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	/*
+		1. Slot is in the Database.
+		2. /Slots/./slot.json is filled with the slot's information.
+		3. /Slots/./slot.json is filled with reset statistics.
+	*/
+
+	types.DumpNewSlotInstance(slot)
 
 	w.WriteHeader(http.StatusNoContent)
 }
