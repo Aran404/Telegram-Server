@@ -5,10 +5,11 @@ import (
 	"os"
 	"time"
 
-	utils "Telegram/Core/Utils"
+	logger "Telegram/Core/Log"
 )
 
 type Config struct {
+	Proxy string `json:"Proxy"`
 }
 
 type Subscriptions struct {
@@ -20,11 +21,7 @@ type Subscriptions struct {
 
 func WaitForChanges(c *Config, path string) {
 	for {
-		config := LoadConfig(path)
-
-		if config != *c {
-			*c = config
-		}
+		LoadJson(path, c)
 
 		time.Sleep(time.Millisecond * 100)
 	}
@@ -34,7 +31,7 @@ func LoadJson(file string, c any) {
 	jsonFile, err := os.Open(file)
 
 	if err != nil {
-		utils.LogPanic("%v", err)
+		logger.LogPanic("%v", err)
 	}
 
 	defer jsonFile.Close()
@@ -42,6 +39,6 @@ func LoadJson(file string, c any) {
 	err = json.NewDecoder(jsonFile).Decode(&c)
 
 	if err != nil {
-		utils.LogPanic("%v", err)
+		logger.LogPanic("%v", err)
 	}
 }

@@ -1,20 +1,20 @@
 package utils
 
 import (
-	types "Telegram/Core/Types"
 	"bufio"
 	"fmt"
+	"math/rand"
 	"os"
-	"runtime"
 	"strings"
 	"sync"
+	"time"
 
-	"golang.org/x/exp/constraints"
+	logger "Telegram/Core/Log"
 )
 
 var (
-	mutex    sync.Mutex
-	logMutex = &sync.Mutex{}
+	mutex sync.Mutex
+	chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz123456789"
 )
 
 // Appends line to file
@@ -43,7 +43,7 @@ func Readlines(path string) []string {
 	readFile, err := os.Open(path)
 
 	if err != nil {
-		LogPanic("%v", err)
+		logger.LogPanic("%v", err)
 	}
 
 	defer readFile.Close()
@@ -66,7 +66,7 @@ func DestroyFile(filepath string) {
 	file, err := os.OpenFile(filepath, os.O_WRONLY|os.O_TRUNC|os.O_CREATE, 0600)
 
 	if err != nil {
-		LogPanic("%v", err)
+		logger.LogPanic("%v", err)
 	}
 
 	defer file.Close()
@@ -82,7 +82,7 @@ func DeleteLine(filepath, s string) {
 	file, err := os.OpenFile(filepath, os.O_WRONLY|os.O_TRUNC|os.O_CREATE, 0600)
 
 	if err != nil {
-		LogPanic("%v", err)
+		logger.LogPanic("%v", err)
 	}
 
 	for _, line := range lines {
@@ -136,25 +136,23 @@ func RemoveFromArray(arrP *[]string, s string) {
 	}
 }
 
-func LogMessages[T constraints.Integer, S comparable](level T, message S) {
-	var (
-		stackTrace, log string
-	)
+func RandStr(n int) string {
+	var s string
 
-	pc, fn, line, _ := runtime.Caller(1)
-	stackTrace = fmt.Sprintf("%s[%s:%d]", runtime.FuncForPC(pc).Name(), fn, line)
-
-	switch level {
-	case types.Info:
-		log = fmt.Sprintf("%s [INFO] %s -> %s", GetExplicitTime(), stackTrace, message)
-	case types.Error:
-		log = fmt.Sprintf("%s [ERROR] %s -> %s", GetExplicitTime(), stackTrace, message)
-	case types.Fatal:
-		log = fmt.Sprintf("%s [FATAL] %s -> %s", GetExplicitTime(), stackTrace, message)
+	for i := 0; i < n; i++ {
+		rand.Seed(time.Now().Unix())
+		s += fmt.Sprintf("%v", chars[rand.Intn(len(chars))])
 	}
 
-	if err := AppendLine("Logs/users.logs", log, logMutex); err != nil {
-		LogError(err.Error())
-		LogMessages[int, string](types.Error, fmt.Sprintf("Could not log message: %v, Error: %v".message, err.Error()))
+	return s
+}
+
+func GetAllFiles(path string) []os.DirEntry {
+	entries, err := os.ReadDir(path)
+
+	if err != nil {
+		logger.LogPanic("Could not get all the files: %v, Error: %v", path, err.Error())
 	}
+
+	return entries
 }

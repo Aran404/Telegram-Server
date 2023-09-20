@@ -2,17 +2,18 @@ package api
 
 import (
 	database "Telegram/Core/Database"
+	logger "Telegram/Core/Log"
 	types "Telegram/Core/Types"
-	utils "Telegram/Core/Utils"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"time"
 )
 
 var (
-	H = &Handler{}
+	H *Handler
 )
 
 /* All following functions wrap the *Handler methods all functions */
@@ -29,7 +30,7 @@ func CheckSlotWrap(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&Payload); err != nil {
-		LogMessages[int, string](types.Error, err.Error())
+		logger.LogError(err.Error())
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
@@ -47,7 +48,7 @@ func CheckSlotWrap(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		LogMessages[int, string](types.Error, err.Error())
+		logger.LogError(err.Error())
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -55,7 +56,7 @@ func CheckSlotWrap(w http.ResponseWriter, r *http.Request) {
 	Response, err = json.Marshal(slot)
 
 	if err != nil {
-		LogMessages[int, string](types.Error, err.Error())
+		logger.LogError(err.Error())
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -64,12 +65,13 @@ func CheckSlotWrap(w http.ResponseWriter, r *http.Request) {
 	_, err = w.Write(Response)
 
 	if err != nil {
-		LogMessages[int, string](types.Error, err.Error())
+		logger.LogError(err.Error())
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 }
 
+// Depracted: Hey
 func CheckSlotsWrap(w http.ResponseWriter, r *http.Request) {
 	var (
 		Response []byte
@@ -88,7 +90,7 @@ func CheckSlotsWrap(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		LogMessages[int, string](types.Error, err.Error())
+		logger.LogError(err.Error())
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -96,7 +98,7 @@ func CheckSlotsWrap(w http.ResponseWriter, r *http.Request) {
 	Response, err = json.Marshal(slot)
 
 	if err != nil {
-		LogMessages[int, string](types.Error, err.Error())
+		logger.LogError(err.Error())
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -105,7 +107,7 @@ func CheckSlotsWrap(w http.ResponseWriter, r *http.Request) {
 	_, err = w.Write(Response)
 
 	if err != nil {
-		LogMessages[int, string](types.Error, err.Error())
+		logger.LogError(err.Error())
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -122,7 +124,7 @@ func UpdateSlotWrap(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&Payload); err != nil {
-		LogMessages[int, string](types.Error, err.Error())
+		logger.LogError(err.Error())
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
@@ -140,7 +142,7 @@ func UpdateSlotWrap(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		LogMessages[int, string](types.Error, err.Error())
+		logger.LogError(err.Error())
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -182,7 +184,7 @@ func CreateNewUserWrap(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		LogMessages[int, string](types.Error, err.Error())
+		logger.LogError(err.Error())
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -201,7 +203,7 @@ func CreateNewSlotWrap(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&Payload); err != nil {
-		LogMessages[int, string](types.Error, err.Error())
+		logger.LogError(err.Error())
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
@@ -219,7 +221,7 @@ func CreateNewSlotWrap(w http.ResponseWriter, r *http.Request) {
 	inStock, path := CheckInStock(int(Payload.SubscriptionType))
 
 	if !inStock {
-		LogMessages[int, string](types.Error, "No Stock. PID: %v", Payload.PID)
+		logger.LogError("No Stock. PID: %v", Payload.PID)
 		http.Error(w, "No Slots in stock.", http.StatusBadRequest)
 		return
 	}
@@ -238,7 +240,7 @@ func CreateNewSlotWrap(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		LogMessages[int, string](types.Error, err.Error())
+		logger.LogError(err.Error())
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -246,7 +248,7 @@ func CreateNewSlotWrap(w http.ResponseWriter, r *http.Request) {
 	slot, err := H.GetSlotByPID(Payload.PID)
 
 	if err != nil {
-		utils.LogError(fmt.Sprintf("Could not setup slot.json, PID: %v. Error: %v", slot.PID, err.Error()))
+		logger.LogError(fmt.Sprintf("Could not setup slot.json, PID: %v. Error: %v", slot.PID, err.Error()))
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -274,7 +276,7 @@ func DeleteSlotWrap(w http.ResponseWriter, r *http.Request) {
 
 	if err := json.NewDecoder(r.Body).Decode(&Payload); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
-		LogMessages[int, string](types.Error, err.Error())
+		logger.LogError(err.Error())
 		return
 	}
 
@@ -296,7 +298,7 @@ func DeleteSlotWrap(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		LogMessages[int, string](types.Error, err.Error())
+		logger.LogError(err.Error())
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -315,7 +317,7 @@ func ExtendSlotWrap(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&Payload); err != nil {
-		LogMessages[int, string](types.Error, err.Error())
+		logger.LogError(err.Error())
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
@@ -338,7 +340,7 @@ func ExtendSlotWrap(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		LogMessages[int, string](types.Error, err.Error())
+		logger.LogError(err.Error())
 
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -366,7 +368,55 @@ func Serve(port int) {
 	err := http.ListenAndServe(fmt.Sprintf(":%d", port), nil)
 
 	if err != nil {
-		LogMessages[int, string](types.Fatal, fmt.Sprintf("Could not Serve port, Error: %s", err.Error()))
-		utils.LogPanic(err.Error())
+		logger.LogPanic(fmt.Sprintf("Could not Serve port, Error: %s", err.Error()))
 	}
+}
+
+func WaitForFlaskServer(c chan bool) {
+	host := `localhost:5920`
+
+	conn, err := net.DialTimeout("tcp", host, 240*time.Second)
+
+	if err != nil {
+		if err.(net.Error).Timeout() {
+			c <- false
+			return
+		}
+	}
+
+	defer conn.Close()
+
+	c <- true
+
+}
+
+func NewHandler(port int) *Handler {
+	H = &Handler{}
+
+	// Register all the endpoints.
+	GatherAllEndpoints()
+
+	// Start Serving the port. No need to worry about error due to panic.
+	go Serve(port)
+
+	// Start instance handlers.
+	go StartThreads()
+
+	// Wait for the flask server to start.
+	c := make(chan bool)
+
+	go WaitForFlaskServer(c)
+
+	select {
+	case status := <-c:
+		if !status {
+			logger.LogPanic("Flask Server: 5920 did not start after 240s.")
+		} else {
+			break
+		}
+	case <-time.After(time.Second * 250):
+		logger.LogPanic("Dialing taking longer than expected.")
+	}
+
+	return H
 }

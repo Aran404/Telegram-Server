@@ -1,10 +1,13 @@
 package types
 
 import (
-	utils "Telegram/Core/Utils"
+	logger "Telegram/Core/Log"
+
 	"encoding/json"
 	"os"
-	"time"
+	"strings"
+
+	utils "Telegram/Core/Utils"
 )
 
 type SlotInformation struct {
@@ -85,8 +88,9 @@ type GetBatchesPayload struct {
 	Slots       []SlotJson `json:"Slots"`
 }
 
-func UintToTime(t uint64) time.Duration {
-	return time.Second * time.Duration(t)
+type DumpNewSlotStruct struct {
+	*CreateSlotBson
+	Proxies []map[string]string
 }
 
 func NewSlotInstance(p *CreateSlotPayload) *CreateSlotBson {
@@ -94,32 +98,56 @@ func NewSlotInstance(p *CreateSlotPayload) *CreateSlotBson {
 		PID:              p.PID,
 		ChannelLink:      p.ChannelLink,
 		SubscriptionType: p.SubscriptionType,
-		Delay:            int(p.Delay),
 		Duration:         int(p.Duration),
 	}
 }
 
 func DumpNewSlotInstance(s *CreateSlotBson) {
-	file, err := os.Create(s.PathToBatch)
+	slot := new(DumpNewSlotStruct)
+	slot.CreateSlotBson = s
+
+	slot.Proxies = func() (m []map[string]string) {
+		path := strings.ReplaceAll(slot.PathToBatch, "slot.json", "Configs")
+
+		var Configs []string
+		files := utils.GetAllFiles(path)
+
+		for _, file := range files {
+			Configs = append(Configs, strings.Split(file.Name(), ".json")[0])
+		}
+
+		for _, c := range Configs {
+			Proxy := utils.Readlines("Data/proxies.txt")[0]
+			CProxy := strings.ReplaceAll(Proxy, "{}", utils.RandStr(8))
+
+			m = append(m, map[string]string{
+				c: CProxy,
+			})
+		}
+
+		return
+	}()
+
+	file, err := os.Create(slot.PathToBatch)
 
 	if err != nil {
-		utils.LogError("Could not dump new slot instance. Path: %v, PID: %v, Error: %v", s.PathToBatch, s.PID, err.Error())
+		logger.LogError("Could not dump new slot instance. Path: %v, PID: %v, Error: %v", slot.PathToBatch, slot.PID, err.Error())
 		return
 	}
 
 	defer file.Close()
 
-	jsonData, err := json.MarshalIndent(s, "", "  ")
+	jsonData, err := json.MarshalIndent(slot, "", "  ")
 
 	if err != nil {
-		utils.LogError("Could not dump new slot instance. Path: %v, PID: %v, Error: %v", s.PathToBatch, s.PID, err.Error())
+		logger.LogError("Could not dump new slot instance. Path: %v, PID: %v, Error: %v", slot.PathToBatch, slot.PID, err.Error())
 		return
 	}
 
 	_, err = file.Write(jsonData)
 
 	if err != nil {
-		utils.LogError("Could not dump new slot instance. Path: %v, PID: %v, Error: %v", s.PathToBatch, s.PID, err.Error())
+		logger.LogError("Could not dump new slot instance. Path: %v, PID: %v, Error: %v", slot.PathToBatch, slot.PID, err.Error())
 		return
 	}
 }

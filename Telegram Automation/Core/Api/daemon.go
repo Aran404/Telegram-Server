@@ -1,12 +1,12 @@
 package api
 
 import (
+	logger "Telegram/Core/Log"
 	types "Telegram/Core/Types"
 	utils "Telegram/Core/Utils"
-	"fmt"
-	"github.com/charmbracelet/log"
-	"github.com/google/go-cmp/cmp"
 	"time"
+
+	"github.com/google/go-cmp/cmp"
 )
 
 // DeleteInvalidInstances is a no return function. Panics may occur.
@@ -18,8 +18,7 @@ func (h *Handler) DeleteInvalidInstances() {
 	instances, err := h.GetAllSlots()
 
 	if err != nil {
-		LogMessages[int, string](types.Fatal, err.Error())
-		utils.LogPanic(err.Error())
+		logger.LogPanic(err.Error())
 	}
 
 	for _, i := range instances {
@@ -27,8 +26,7 @@ func (h *Handler) DeleteInvalidInstances() {
 			err := h.DeleteSlot(i.PID)
 
 			if err != nil {
-				LogMessages[int, string](types.Fatal, fmt.Sprintf("Could not delete slot. Error: %v", err.Error()))
-				log.Error("Could not delete slot.", "Error", err.Error())
+				logger.LogError("Could not delete slot. Error: %v", err.Error())
 				continue
 			}
 		}
@@ -44,8 +42,7 @@ func (h *Handler) HandleAllValidInstances() {
 	instances, err := h.GetAllSlots()
 
 	if err != nil {
-		LogMessages[int, string](types.Fatal, err.Error())
-		utils.LogPanic(err.Error())
+		logger.LogPanic(err.Error())
 	}
 
 	for _, in := range instances {
@@ -58,8 +55,7 @@ func (h *Handler) HandleAllValidInstances() {
 		check, err := h.GetAllSlots()
 
 		if err != nil {
-			LogMessages[int, string](types.Fatal, err.Error())
-			utils.LogPanic(err.Error())
+			logger.LogPanic(err.Error())
 		}
 
 		if !cmp.Equal(check, instances) {
@@ -71,4 +67,5 @@ func (h *Handler) HandleAllValidInstances() {
 func StartThreads() {
 	go H.DeleteInvalidInstances()
 	go H.HandleAllValidInstances()
+	
 }

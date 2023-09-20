@@ -2,18 +2,19 @@ package api
 
 import (
 	types "Telegram/Core/Types"
-	utils "Telegram/Core/Utils"
 	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/google/go-cmp/cmp"
 	"io"
-	"io/ioutil"
 	"net/http"
 	"os"
 	"strings"
 	"time"
+
+	logger "Telegram/Core/Log"
+
+	"github.com/google/go-cmp/cmp"
 )
 
 const (
@@ -25,32 +26,35 @@ var (
 	Processing    []string
 )
 
-// CheckStock checks the amount of batches that are available and in use.
+// CheckBatches checks the amount of batches that are available and in use.
 func CheckBatches() (batches *types.GetBatchesPayload, err error) {
 	var JsonBatches []types.SlotJson
 
-	fileInfo, err = ioutil.ReadDir("./Slots")
+	fileInfo, err := os.ReadDir("./Slots")
 
 	if err != nil {
-		LogMessages[int, string](types.Fatal, fmt.Sprintf("Could not check batches. Error: %v", err.Error()))
-		utils.LogPanic("Could not check batches. Error: %v", err.Error())
+		logger.LogPanic("Could not check batches. Error: %v", err.Error())
 		return
 	}
 
 	for _, file := range fileInfo {
 		var Batch types.SlotJson
 
+		if !file.IsDir() {
+			continue
+		}
+
 		filePath := fmt.Sprintf("%v/slot.json", file.Name())
 
 		data, err := os.Open(filePath)
 
 		if err != nil {
-			LogMessages[int, string](types.Fatal, fmt.Sprintf("Could not open file: %v. Error: %v", filePath, err.Error()))
+			logger.LogError("Could not open file: %v. Error: %v", filePath, err.Error())
 			continue
 		}
 
 		if err := json.NewDecoder(data).Decode(&Batch); err != nil {
-			LogMessages[int, string](types.Fatal, fmt.Sprintf("Could not decode json: %v. Error: %v", filePath, err.Error()))
+			logger.LogError("Could not open file: %v. Error: %v", filePath, err.Error())
 			continue
 		}
 
@@ -83,7 +87,7 @@ func CheckInStock(subscriptionType ...int) (bool, string) {
 	batches, err := CheckBatches()
 
 	if err != nil {
-		utils.LogError(fmt.Sprintf("Could not get batches. Error: %v", err.Error()))
+		logger.LogError("Could not get batches. Error: %v", err.Error())
 		return false, ""
 	}
 
@@ -120,7 +124,7 @@ func CreateJsonMonitor(c chan *types.SlotLogistics, path string) {
 	}
 }
 
-// ForwardMessagesTask Will return when the slot runs out or if an error occurs. Errors are seen as not fatal in this instance.
+// ForwardMessagesTask Will return when the slot runs out or if an error occurs. Errors are seen as non fatal in this instance.
 func ForwardMessagesTask(slot *types.CreateSlotBson) {
 	forwardMessage := func() {
 		client := http.DefaultClient
@@ -136,14 +140,14 @@ func ForwardMessagesTask(slot *types.CreateSlotBson) {
 		payload, err := json.Marshal(data)
 
 		if err != nil {
-			utils.LogError(fmt.Sprintf("Could not marshal payload, PID: %v. Error: %v", slot.PID, err.Error()))
+			logger.LogError("Could not marshal payload, PID: %v. Error: %v", slot.PID, err.Error())
 			return
 		}
 
 		response, err := client.Post(ForwardMessageEndpoint, "application/json", bytes.NewBuffer(payload))
 
 		if err != nil {
-			utils.LogError(fmt.Sprintf("Could not POST ForwardMessage, PID: %v. Error: %v", slot.PID, err.Error()))
+			logger.LogError("Could not POST ForwardMessage, PID: %v. Error: %v", slot.PID, err.Error())
 			return
 		}
 
@@ -154,7 +158,7 @@ func ForwardMessagesTask(slot *types.CreateSlotBson) {
 				return string(b)
 			}(response)
 
-			utils.LogError(fmt.Sprintf("Could not POST ForwardMessage, PID: %v. Status Code: %v, Body: %v", slot.PID, response.StatusCode, body))
+			logger.LogError("Could not POST ForwardMessage, PID: %v. Status Code: %v, Body: %v", slot.PID, response.StatusCode, body)
 			return
 		}
 	}
@@ -166,7 +170,7 @@ func ForwardMessagesTask(slot *types.CreateSlotBson) {
 			}
 		}
 
-		utils.LogError("Could not get delay. PID: %v, Subscription Type: %v", slot.PID, slot.SubscriptionType)
+		logger.LogError("Could not get delay. PID: %v, Subscription Type: %v", slot.PID, slot.SubscriptionType)
 		return time.Duration(0)
 	}()
 
@@ -184,7 +188,7 @@ func ForwardMessagesTask(slot *types.CreateSlotBson) {
 				return
 			}
 
-			utils.LogError(fmt.Sprintf("Could not get slot, PID: %v. Error: %v", slot.PID, err.Error()))
+			logger.LogError("Could not get slot, PID: %v. Error: %v", slot.PID, err.Error())
 			return
 		}
 

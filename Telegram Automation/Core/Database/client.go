@@ -1,7 +1,7 @@
 package database
 
 import (
-	utils "Telegram/Core/Utils"
+	logger "Telegram/Core/Log"
 	"context"
 
 	"go.mongodb.org/mongo-driver/mongo"
@@ -24,7 +24,7 @@ func NewDatabase(name string) *Database {
 	client, err := CreateNewMongoClient()
 
 	if err != nil {
-		utils.LogPanic(err.Error())
+		logger.LogPanic(err.Error())
 	}
 
 	client.Db = client.CreateNewMongoDB(name)

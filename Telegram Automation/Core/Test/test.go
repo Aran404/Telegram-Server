@@ -68,7 +68,6 @@ func testCreateSlot() {
 		PID:              "Test123",
 		ChannelLink:      "Test",
 		SubscriptionType: 3,
-		Delay:            100,
 		Duration:         uint64(time.Now().Unix() + int64(2630000)),
 	})
 
