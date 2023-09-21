@@ -58,7 +58,7 @@ func CheckBatches() (batches *types.GetBatchesPayload, err error) {
 			continue
 		}
 
-		Batch.Path = strings.ReplaceAll(filePath, "/slot.json", "")
+		Batch.Path = filePath
 		JsonBatches = append(JsonBatches, Batch)
 	}
 
