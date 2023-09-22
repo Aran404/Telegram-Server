@@ -23,10 +23,7 @@ func (h *Handler) DeleteInvalidInstances() {
 
 	for _, i := range instances {
 		if !validInstance(int64(i.Duration)) {
-			emptyStruct := types.CreateSlotBson{
-				PathToBatch: i.PathToBatch,
-				PID:         i.PID,
-			}
+			emptyStruct := types.CreateSlotBson{}
 
 			types.DumpNewSlotInstance(&emptyStruct)
 
