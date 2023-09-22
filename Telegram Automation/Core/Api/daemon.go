@@ -85,7 +85,7 @@ func (h *Handler) UpdateDatabaseLogistics() {
 			go CreateJsonMonitor(c, in.PathToBatch)
 
 			for {
-				logistics := <-c // Continuously listen for updates on the channel
+				logistics := <-c // Continuously listen for updates on the channel.
 
 				// The information could have changed, so we get the database row again.
 				in, err := h.GetSlotByPID(in.PID)
@@ -95,7 +95,7 @@ func (h *Handler) UpdateDatabaseLogistics() {
 					return
 				}
 
-				// Update the database row with the logistics information
+				// Update the database row with the logistics information.
 				in.Iterations = logistics.Iterations
 				in.MessageFails = logistics.MessageFails
 				in.MessagesSent = logistics.MessagesSent

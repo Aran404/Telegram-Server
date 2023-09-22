@@ -18,7 +18,6 @@ var (
 
 /* All following functions wrap the *Handler methods all functions */
 
-// FIX: Make it read the slot.json instead of the database.
 func CheckSlotWrap(w http.ResponseWriter, r *http.Request) {
 	var (
 		Payload  *types.CheckSlotPayload
