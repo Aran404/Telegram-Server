@@ -13,8 +13,6 @@ func (h *Handler) CheckSlot(pid string) (*types.SlotInformation, error) {
 	}
 
 	slotInfo := &types.SlotInformation{
-		Groups:       slot.Groups,
-		Accounts:     slot.Accounts,
 		MessagesSent: slot.MessagesSent,
 		Iterations:   slot.Iterations,
 		MessageFails: slot.MessageFails,
@@ -36,8 +34,6 @@ func (h *Handler) CheckSlots() ([]*types.SlotInformation, error) {
 
 	for _, slot := range slots {
 		slotInfo := &types.SlotInformation{
-			Groups:       slot.Groups,
-			Accounts:     slot.Accounts,
 			MessagesSent: slot.MessagesSent,
 			Iterations:   slot.Iterations,
 			MessageFails: slot.MessageFails,

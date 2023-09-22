@@ -10,6 +10,7 @@ import (
 
 type Config struct {
 	Proxy string `json:"Proxy"`
+	Port  int    `json:"Port"`
 }
 
 type Subscriptions struct {

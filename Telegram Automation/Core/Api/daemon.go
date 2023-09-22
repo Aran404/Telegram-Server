@@ -23,14 +23,20 @@ func (h *Handler) DeleteInvalidInstances() {
 
 	for _, i := range instances {
 		if !validInstance(int64(i.Duration)) {
-			err := h.DeleteSlot(i.PID)
+			emptyStruct := types.CreateSlotBson{
+				PathToBatch: i.PathToBatch,
+				PID:         i.PID,
+			}
+
+			types.DumpNewSlotInstance(&emptyStruct)
+
+			err = h.DeleteSlot(i.PID)
 
 			if err != nil {
 				logger.LogError("Could not delete slot. Error: %v", err.Error())
 				continue
 			}
 		}
-
 	}
 
 	time.Sleep(types.CheckSlotsDelay)
@@ -64,8 +70,49 @@ func (h *Handler) HandleAllValidInstances() {
 	}
 }
 
+func (h *Handler) UpdateDatabaseLogistics() {
+	instances, err := h.GetAllSlots()
+
+	if err != nil {
+		logger.LogPanic(err.Error())
+	}
+
+	// Create a new goroutine handler for each instance.
+	for _, in := range instances {
+		go func(in *types.CreateSlotBson) {
+			c := make(chan *types.SlotLogistics)
+
+			go CreateJsonMonitor(c, in.PathToBatch)
+
+			for {
+				logistics := <-c // Continuously listen for updates on the channel
+
+				// The information could have changed, so we get the database row again.
+				in, err := h.GetSlotByPID(in.PID)
+
+				if err != nil {
+					logger.LogError(err.Error())
+					return
+				}
+
+				// Update the database row with the logistics information
+				in.Iterations = logistics.Iterations
+				in.MessageFails = logistics.MessageFails
+				in.MessagesSent = logistics.MessagesSent
+
+				err = h.EditSlotBson(in)
+
+				if err != nil {
+					logger.LogError(err.Error())
+					return
+				}
+			}
+		}(in)
+	}
+}
+
 func StartThreads() {
 	go H.DeleteInvalidInstances()
 	go H.HandleAllValidInstances()
-	
+	go H.UpdateDatabaseLogistics()
 }

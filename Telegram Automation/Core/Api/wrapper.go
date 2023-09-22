@@ -9,7 +9,6 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"strings"
 	"time"
 
 	logger "Telegram/Core/Log"
@@ -23,7 +22,7 @@ const (
 
 var (
 	Subscriptions *types.Subscriptions
-	Processing    []string
+	Processing    = []string{}
 )
 
 // CheckBatches checks the amount of batches that are available and in use.
@@ -105,8 +104,6 @@ func CheckInStock(subscriptionType ...int) (bool, string) {
 }
 
 func CreateJsonMonitor(c chan *types.SlotLogistics, path string) {
-	path = strings.ReplaceAll(path, "slot.json", "stats.json")
-
 	var Response *types.SlotLogistics
 	types.LoadJson(path, Response)
 
@@ -114,7 +111,7 @@ func CreateJsonMonitor(c chan *types.SlotLogistics, path string) {
 		var Check *types.SlotLogistics
 		types.LoadJson(path, Response)
 
-		// Stats.json has changed
+		// Slot.json has changed
 		if !cmp.Equal(Check, Response) {
 			Response = Check
 			c <- Response
@@ -133,8 +130,9 @@ func ForwardMessagesTask(slot *types.CreateSlotBson) {
 		client.Timeout = 0
 
 		data := map[string]interface{}{
-			"PID":  slot.PID,
-			"Path": slot.PathToBatch,
+			"PID":    slot.PID,
+			"Path":   slot.PathToBatch,
+			"ApiKey": AdministratorApiKey,
 		}
 
 		payload, err := json.Marshal(data)

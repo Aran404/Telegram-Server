@@ -18,6 +18,7 @@ var (
 
 /* All following functions wrap the *Handler methods all functions */
 
+// FIX: Make it read the slot.json instead of the database.
 func CheckSlotWrap(w http.ResponseWriter, r *http.Request) {
 	var (
 		Payload  *types.CheckSlotPayload
@@ -71,7 +72,6 @@ func CheckSlotWrap(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// Depracted: Hey
 func CheckSlotsWrap(w http.ResponseWriter, r *http.Request) {
 	var (
 		Response []byte
@@ -392,6 +392,9 @@ func WaitForFlaskServer(c chan bool) {
 
 func NewHandler(port int) *Handler {
 	H = &Handler{}
+
+	// Init Subscriptions
+	types.LoadJson("Data/Subscriptions.json", Subscriptions)
 
 	// Register all the endpoints.
 	GatherAllEndpoints()

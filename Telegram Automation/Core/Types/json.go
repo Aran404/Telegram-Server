@@ -11,15 +11,12 @@ import (
 )
 
 type SlotInformation struct {
-	Groups       int
-	Accounts     int
 	MessagesSent int
 	Iterations   int
 	MessageFails int
 	Duration     int
 	TimeLeft     int
 	Subscription int
-	ChannelLink  string
 }
 
 type SlotLogistics struct {
@@ -37,16 +34,16 @@ type CreateSlotPayload struct {
 }
 
 type CreateSlotBson struct {
-	PID              string  `bson:"PID"`
-	ChannelLink      string  `bson:"ChannelLink"`
-	SubscriptionType float64 `bson:"SubscriptionType"`
-	Groups           int     `bson:"Groups"`
-	Accounts         int     `bson:"Accounts"`
-	MessagesSent     int     `bson:"MessagesSent"`
-	Iterations       int     `bson:"Iterations"`
-	MessageFails     int     `bson:"MessageFails"`
-	Duration         int     `bson:"Duration"`
-	PathToBatch      string  `bson:"PathToBatch"`
+	PID              string  `bson:"PID" json:"PID"`
+	ChannelLink      string  `bson:"ChannelLink" json:"ChannelLink"`
+	SubscriptionType float64 `bson:"SubscriptionType" json:"SubscriptionType"`
+	Groups           int     `bson:"Groups" json:"Groups"`
+	Accounts         int     `bson:"Accounts" json:"Accounts"`
+	MessagesSent     int     `bson:"MessagesSent" json:"MessagesSent"`
+	Iterations       int     `bson:"Iterations" json:"Iterations"`
+	MessageFails     int     `bson:"MessageFails" json:"MessageFails"`
+	Duration         int     `bson:"Duration" json:"Duration"`
+	PathToBatch      string  `bson:"PathToBatch" json:"PathToBatch"`
 }
 
 type DeleteSlotPayload struct {
@@ -89,8 +86,8 @@ type GetBatchesPayload struct {
 }
 
 type DumpNewSlotStruct struct {
-	*CreateSlotBson
-	Proxies []map[string]string
+	Slot    *CreateSlotBson     `json:"Slot"`
+	Proxies []map[string]string `json:"Proxies"`
 }
 
 func NewSlotInstance(p *CreateSlotPayload) *CreateSlotBson {
@@ -104,10 +101,10 @@ func NewSlotInstance(p *CreateSlotPayload) *CreateSlotBson {
 
 func DumpNewSlotInstance(s *CreateSlotBson) {
 	slot := new(DumpNewSlotStruct)
-	slot.CreateSlotBson = s
+	slot.Slot = s
 
 	slot.Proxies = func() (m []map[string]string) {
-		path := strings.ReplaceAll(slot.PathToBatch, "slot.json", "Configs")
+		path := strings.ReplaceAll(slot.Slot.PathToBatch, "slot.json", "Configs")
 
 		var Configs []string
 		files := utils.GetAllFiles(path)
@@ -128,10 +125,10 @@ func DumpNewSlotInstance(s *CreateSlotBson) {
 		return
 	}()
 
-	file, err := os.Create(slot.PathToBatch)
+	file, err := os.Create(slot.Slot.PathToBatch)
 
 	if err != nil {
-		logger.LogError("Could not dump new slot instance. Path: %v, PID: %v, Error: %v", slot.PathToBatch, slot.PID, err.Error())
+		logger.LogError("Could not dump new slot instance. Path: %v, PID: %v, Error: %v", slot.Slot.PathToBatch, slot.Slot.PID, err.Error())
 		return
 	}
 
@@ -140,14 +137,14 @@ func DumpNewSlotInstance(s *CreateSlotBson) {
 	jsonData, err := json.MarshalIndent(slot, "", "  ")
 
 	if err != nil {
-		logger.LogError("Could not dump new slot instance. Path: %v, PID: %v, Error: %v", slot.PathToBatch, slot.PID, err.Error())
+		logger.LogError("Could not dump new slot instance. Path: %v, PID: %v, Error: %v", slot.Slot.PathToBatch, slot.Slot.PID, err.Error())
 		return
 	}
 
 	_, err = file.Write(jsonData)
 
 	if err != nil {
-		logger.LogError("Could not dump new slot instance. Path: %v, PID: %v, Error: %v", slot.PathToBatch, slot.PID, err.Error())
+		logger.LogError("Could not dump new slot instance. Path: %v, PID: %v, Error: %v", slot.Slot.PathToBatch, slot.Slot.PID, err.Error())
 		return
 	}
 }
