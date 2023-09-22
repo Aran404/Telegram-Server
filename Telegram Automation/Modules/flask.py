@@ -80,7 +80,11 @@ def child_handler(config_path: str, account_path: str, proxy: str) -> Instance:
     new_instance.app_id = app_id
     new_instance.app_name = app_name
     new_instance.proxy = proxy
+    
+    return new_instance
 
 
 def forward_message(session: Instance) -> None:
     pass
+    
+app.run(5920)
