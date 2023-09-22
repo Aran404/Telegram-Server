@@ -87,4 +87,5 @@ def child_handler(config_path: str, account_path: str, proxy: str) -> Instance:
 def forward_message(session: Instance) -> None:
     pass
     
-app.run(5920)
+if __name__ == '__main__':
+    app.run(host="localhost", port=5920, debug=True)
