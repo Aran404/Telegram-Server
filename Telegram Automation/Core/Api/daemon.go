@@ -64,9 +64,9 @@ func (h *Handler) HandleAllValidInstances() {
 		if !cmp.Equal(check, instances) {
 			h.HandleAllValidInstances()
 
-   // Can cause issues if the function unexpectedly closes.
-   // This behaviour should not occur though.
-   return
+		   // Can cause issues if the function unexpectedly closes.
+		   // This behaviour should not occur though.
+		   return
 		}
 	}
 }
