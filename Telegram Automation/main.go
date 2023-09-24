@@ -13,6 +13,7 @@ var (
 )
 
 func init() {
+// set json monitor
 	utils.Clear()
 	types.LoadJson("Data/Config.json", Config)
 	utils.SetTitle("Telegram | Developed by Aran | Host: http://localhost:%d", Config.Port)
