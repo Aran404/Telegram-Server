@@ -252,9 +252,9 @@ func CreateNewSlotWrap(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-		// 1. Slot is in the Database.
-		// 2. /Slots/./slot.json is filled with the slot's information.
-		// 3. /Slots/./slot.json is filled with reset statistics.
+	// 1. Slot is in the Database.
+// 2. /Slots/./slot.json is filled with the slot's information.
+// 3. /Slots/./slot.json is filled with reset statistics.
 
 	types.DumpNewSlotInstance(slot)
 
